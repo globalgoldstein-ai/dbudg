@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 5 | 2026-04-20 14:45 ET | Full rebuild: Aetna fix + reorder, dynamic chart, remove buy tile try again
+// D-Budg | Session 4 | Build 7 | 2026-11-30 14:45 ET | Custom table column, strategy tile label, transportation budget line, new defaults
 
 import { useState, useEffect } from "react";
 import {
@@ -6,14 +6,14 @@ import {
 } from "recharts";
 
 const SEED_DMV = {
-  rent: 2100, hoa: 0, insurance: 30, utilities: 200, uber: 200,
-  aetna: 359, medication: 50, housekeeper: 200, cable: 75, mobile: 50,
-  cigarettes: 280, groceries: 800, personal: 400,
+  rent: 2000, hoa: 0, insurance: 30, utilities: 200, uber: 1000,
+  aetna: 359, medication: 200, housekeeper: 200, cable: 75, mobile: 50,
+  cigarettes: 280, groceries: 700, personal: 300,
 };
 
 const DMV_LABELS = {
   rent: "Rent", hoa: "HOA", insurance: "Home / Renters Insurance",
-  utilities: "Utilities", uber: "Uber / Transit",
+  utilities: "Utilities", uber: "Transportation (Car, Uber, Transit)",
   aetna: "Aetna Medicare A&B", medication: "Medical",
   housekeeper: "Housekeeper", cable: "Cable / Internet", mobile: "Mobile Phone",
   cigarettes: "Cigarettes", groceries: "Groceries", personal: "Skin Care, Hair & Clothing",
@@ -240,7 +240,7 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
     }
   };
 
-  const stratLabel = proj.strategy === "fisher" ? "Fidelity Portfolio  5%" : "Money Market  2.5%";
+  const stratLabel = proj.manualReturn ? "Custom  " + proj.returnPct + "%" : proj.strategy === "fisher" ? "Fidelity Portfolio  5%" : "Money Market  2.5%";
   const runwayLabel = runway.years >= 99 ? "100+ years" : runway.years + "y " + runway.months + "m";
 
   return (
@@ -466,7 +466,7 @@ function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
       <Card title="Year by Year">
         <div style={{ overflowX: "auto" }}>
           <table style={S.table}>
-            <thead><tr>{["Year", "Age", "Money Market", "Fidelity Portfolio"].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
+            <thead><tr>{["Year", "Age", "Money Market", "Fidelity Portfolio", ...(proj.manualReturn ? ["Custom"] : [])].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
             <tbody>
               {chartData.map((d, i) => {
                 const mmNeg = d["Money Market"] < 0, fNeg = d["Fidelity Portfolio"] < 0;
@@ -476,6 +476,7 @@ function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
                     <td style={S.td}>{d.age}</td>
                     <td style={{ ...S.td, color: mmNeg ? "#C0392B" : "#1A1208", fontWeight: mmNeg ? 700 : 500 }}>{fmt(d["Money Market"])}</td>
                     <td style={{ ...S.td, color: fNeg ? "#C0392B" : "#1A1208", fontWeight: fNeg ? 700 : 500 }}>{fmt(d["Fidelity Portfolio"])}</td>
+                    {proj.manualReturn && <td style={{ ...S.td, color: d["Custom"] < 0 ? "#C0392B" : "#1A1208", fontWeight: d["Custom"] < 0 ? 700 : 500 }}>{fmt(d["Custom"])}</td>}
                   </tr>
                 );
               })}
