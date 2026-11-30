@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 8 | 2026-11-30 15:40 ET | Three sliders (Money Market, Fidelity, Inflation); remove Custom line/column
+// D-Budg | Session 4 | Build 9 | 2026-11-30 15:55 ET | Cash & Investments tab moved left; Josh gift relabeled Denise portion
 
 import { useState, useEffect } from "react";
 import {
@@ -187,7 +187,7 @@ export default function App() {
 }
 
 function Nav({ screen, setScreen }) {
-  const tabs = [["dashboard", "Dashboard"], ["budget", "Budget"], ["house", "House Sale"], ["projection", "Cash & Investments"]];
+  const tabs = [["dashboard", "Dashboard"], ["projection", "Cash & Investments"], ["budget", "Budget"], ["house", "House Sale"]];
   return (
     <nav style={S.nav}>
       <div style={S.brand}>D·Budg</div>
@@ -206,7 +206,7 @@ function JoshTile({ house, setHouse }) {
   return (
     <div style={{ ...S.stat, background: "#FFF0F0", border: "2px solid #C0392B", cursor: "pointer" }}
       onClick={() => { if (!editing) { setRaw(String(house.joshGift || 0)); setEditing(true); } }}>
-      <div style={{ ...S.statLbl, color: "#9A8060" }}>Josh Gift for Downpayment</div>
+      <div style={{ ...S.statLbl, color: "#9A8060" }}>Denise's Portion of Josh Gift</div>
       {editing ? (
         <div style={{ position: "relative", margin: "6px auto", width: 120 }}>
           <span style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "#9A8060", fontSize: 17 }}>$</span>
@@ -392,7 +392,7 @@ function HouseDeal({ house, setHouse, houseNet }) {
         <HRow label="Capital Gains Rate" field="capGainsRate" house={house} up={up} pct />
       </Card>
       <Card title="One-Time Gifts">
-        <HRow label="Josh Gift" field="joshGift" house={house} up={up} />
+        <HRow label="Denise's Portion of Josh Gift" field="joshGift" house={house} up={up} />
       </Card>
       <div style={{ ...S.card, background: "#1A1208", textAlign: "center", padding: 32 }}>
         <div style={{ color: "#9A8060", fontSize: 12, textTransform: "uppercase", letterSpacing: 3, marginBottom: 8 }}>Net to Nest Egg</div>
