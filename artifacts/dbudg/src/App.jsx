@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 9 | 2026-11-30 15:55 ET | Cash & Investments tab moved left; Josh gift relabeled Denise portion
+// D-Budg | Session 4 | Build 10 | 2026-11-30 16:45 ET | Show build number in footer
 
 import { useState, useEffect } from "react";
 import {
@@ -30,6 +30,7 @@ const SEED_HOUSE = {
 const SEED_INCOME = { socialSecurity: 1900 };
 const SEED_PROJ = { strategy: "moneyMarket", mmReturnPct: 2.5, fisherReturnPct: 5, inflationPct: 2.5 };
 const STARTING_AGE = 78;
+const BUILD_LABEL = "Session 4 · Build 10 · 2026-11-30";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -181,6 +182,7 @@ export default function App() {
         {screen === "budget" && <Budget dmv={dmv} setDmv={setDmv} income={income} setIncome={setIncome} fidelityWithdrawal={fidelityWithdrawal} resetAll={resetAll} />}
         {screen === "house" && <HouseDeal house={house} setHouse={setHouse} houseNet={houseNetRent} />}
         {screen === "projection" && <Projection nestEgg={nestEgg} monthlyDraw={monthlyDraw} proj={proj} setProj={setProj} runway={runway} />}
+        <div style={S.buildLbl}>D·Budg · {BUILD_LABEL}</div>
       </div>
     </div>
   );
@@ -528,6 +530,7 @@ const S = {
   statVal: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 26, fontWeight: 700, lineHeight: 1.1 },
   statSub: { fontSize: 11, fontStyle: "italic", marginTop: 4 },
   badge: { position: "absolute", top: 8, right: 8, background: "#C9A84C", color: "#1A1208", fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 10, letterSpacing: 0.5 },
+  buildLbl: { textAlign: "center", color: "#9A8060", fontSize: 12, fontStyle: "italic", letterSpacing: 1, padding: "8px 20px 0" },
   page: { padding: "28px 20px" },
   pageTitle: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 34, fontWeight: 700, marginBottom: 22, borderBottom: "2px solid #C9A84C", paddingBottom: 10 },
   card: { background: "#FFF9EF", border: "1px solid #F0DEB4", borderRadius: 8, padding: 22, marginBottom: 18 },
