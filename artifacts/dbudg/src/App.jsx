@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 15 | 2026-12-09 18:02 ET | Higher-contrast text; replace warning box with plain money-runs-out sentence
+// D-Budg | Session 4 | Build 16 | 2026-12-09 18:07 ET | Pink banner: Money runs out on [date] (age); remove plan-needs-adjusting wording
 
 import { useState, useEffect } from "react";
 import {
@@ -35,7 +35,7 @@ const GOLD_TEXT = "#7A5C0E";
 const MUTED_ON_DARK = "#F0E4C8";
 const fmtLong = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
-const BUILD_LABEL = "Session 4 · Build 15 · 2026-12-09";
+const BUILD_LABEL = "Session 4 · Build 16 · 2026-12-09";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -458,10 +458,11 @@ function HRow({ label, field, house, up, pct }) {
 function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
   const chartData = buildChartData(nestEgg, monthlyDraw, proj, runway);
   const activeName = (STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0]).name;
+  const activeStrat = STRATEGIES.find(st => st.name === activeName);
+  const activeDate = calcRunoutDate(nestEgg, monthlyDraw, proj[activeStrat.key], proj.inflationPct);
   return (
     <Card>
       <div style={{ color: MUTED, fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Money runs out</div>
-      <p style={{ color: "#1A1208", fontSize: 16, fontWeight: 600, lineHeight: 1.5, margin: "0 0 10px" }}>The plan needs adjusting well before these dates.</p>
       {STRATEGIES.map(st => {
         const d = calcRunoutDate(nestEgg, monthlyDraw, proj[st.key], proj.inflationPct);
         const isActive = st.name === activeName;
@@ -475,6 +476,7 @@ function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
       <p style={{ color: MUTED, fontSize: 15, fontWeight: 600, lineHeight: 1.6, margin: "10px 0 16px" }}>
         "Now" is today, {fmtLong(new Date())}. Dates are based on all the assumptions entered in the model: budget, house sale proceeds, Josh gift, each return rate and inflation.
       </p>
+      {activeDate && <div style={S.warn}>{"⚠️ Money runs out on " + fmtLong(activeDate) + " (age " + ageAt(activeDate) + ")"}</div>}
       <ResponsiveContainer width="100%" height={320}>
         <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
@@ -611,6 +613,7 @@ const S = {
   pillOn: { background: "#C9A84C", color: "#1A1208", border: "1px solid #C9A84C", fontWeight: 700 },
   stratBtn: { background: "transparent", border: "1px solid #F0DEB4", color: MUTED, padding: "8px 22px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 15 },
   stratBtnOn: { background: "#C9A84C", color: "#1A1208", border: "1px solid #C9A84C", fontWeight: 700 },
+  warn: { background: "#FADBD8", border: "1px solid #A93226", color: "#8E1F14", padding: "12px 16px", borderRadius: 6, marginBottom: 16, fontSize: 17, fontWeight: 700 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: 18 },
   th: { textAlign: "left", padding: "10px 14px", background: "#1A1208", color: "#C9A84C", fontFamily: "'Playfair Display', Georgia, serif", fontSize: 13, letterSpacing: 1 },
   td: { padding: "10px 14px", borderBottom: "1px solid #F0DEB4", fontSize: 18 },
