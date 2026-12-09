@@ -1,8 +1,8 @@
-// D-Budg | Session 4 | Build 9 | 2026-11-30 15:55 ET | Cash & Investments tab moved left; Josh gift relabeled Denise portion
+// D-Budg | Session 4 | Build 14 | 2026-12-09 17:57 ET | Josh gift default 15K; darker non-italic text; stark run-out hero with age; consistent warning
 
 import { useState, useEffect } from "react";
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea, ReferenceLine,
 } from "recharts";
 
 const SEED_DMV = {
@@ -28,8 +28,13 @@ const SEED_HOUSE = {
 };
 
 const SEED_INCOME = { socialSecurity: 1900 };
-const SEED_PROJ = { strategy: "moneyMarket", mmReturnPct: 2.5, fisherReturnPct: 5, inflationPct: 2.5 };
+const SEED_PROJ = { strategy: "bank", mmReturnPct: 2.5, fisherReturnPct: 5, bankReturnPct: 0, inflationPct: 2.5 };
 const STARTING_AGE = 78;
+const MUTED = "#5E4B2E";
+const MUTED_ON_DARK = "#D9C9A8";
+const fmtLong = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
+const BUILD_LABEL = "Session 4 · Build 14 · 2026-12-09";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -96,6 +101,39 @@ function calcTotalExpenses(monthlyExpenses, inflationPct, totalMonths) {
   return total;
 }
 
+const STRATEGIES = [
+  { id: "bank", name: "Renasant Bank", key: "bankReturnPct", stroke: "#5B7FA6", dash: "2 4" },
+  { id: "moneyMarket", name: "Money Market", key: "mmReturnPct", stroke: "#C9A84C", dash: undefined },
+  { id: "fisher", name: "Fidelity Portfolio", key: "fisherReturnPct", stroke: "#8B4513", dash: "6 3" },
+];
+
+function calcRunoutDate(nestEgg, monthlyDraw, returnPct, inflationPct) {
+  const mReturn = returnPct / 100 / 12, mInflation = inflationPct / 100 / 12;
+  let bal = nestEgg, draw = monthlyDraw, m = 0;
+  while (m < 1200) {
+    const grown = bal * (1 + mReturn);
+    if (grown - draw <= 0) {
+      const frac = draw > 0 ? Math.max(0, Math.min(1, grown / draw)) : 0;
+      const d = new Date();
+      d.setMonth(d.getMonth() + m);
+      d.setDate(d.getDate() + Math.round(frac * 30));
+      return d;
+    }
+    bal = grown - draw; draw *= (1 + mInflation); m++;
+  }
+  return null;
+}
+
+function buildChartData(nestEgg, monthlyDraw, proj, runway) {
+  const years = Math.min(Math.ceil(runway.years + 3), 30);
+  const lines = STRATEGIES.map(st => buildProjectionLine(nestEgg, monthlyDraw, proj[st.key], proj.inflationPct, years));
+  return lines[0].map((d, i) => {
+    const row = { label: i === 0 ? "Now" : i + "yr", age: d.age };
+    STRATEGIES.forEach((st, k) => { row[st.name] = lines[k][i].balance; });
+    return row;
+  });
+}
+
 function NumInput({ val, onChange, pct }) {
   const [focused, setFocused] = useState(false);
   const display = focused
@@ -117,7 +155,7 @@ function NumInput({ val, onChange, pct }) {
           onChange(isNaN(n) ? 0 : n);
         }}
       />
-      {pct && <span style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: "#9A8060", fontSize: 17, pointerEvents: "none" }}>%</span>}
+      {pct && <span style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", color: MUTED, fontSize: 17, pointerEvents: "none" }}>%</span>}
     </div>
   );
 }
@@ -129,9 +167,10 @@ export default function App() {
   const [house, setHouse] = useState(() => ({ ...SEED_HOUSE, ...LS.get("house", {}) }));
   const [proj, setProj] = useState(() => {
     const p = { ...SEED_PROJ, ...LS.get("proj", {}) };
-    return { ...p, strategy: p.strategy === "fisher" ? "fisher" : "moneyMarket" };
+    return { ...p, strategy: STRATEGIES.some(st => st.id === p.strategy) ? p.strategy : "bank" };
   });
-  const activeReturn = proj.strategy === "fisher" ? proj.fisherReturnPct : proj.mmReturnPct;
+  const activeStrat = STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0];
+  const activeReturn = proj[activeStrat.key];
 
   useEffect(() => LS.set("dmv", dmv), [dmv]);
   useEffect(() => LS.set("income", income), [income]);
@@ -181,6 +220,7 @@ export default function App() {
         {screen === "budget" && <Budget dmv={dmv} setDmv={setDmv} income={income} setIncome={setIncome} fidelityWithdrawal={fidelityWithdrawal} resetAll={resetAll} />}
         {screen === "house" && <HouseDeal house={house} setHouse={setHouse} houseNet={houseNetRent} />}
         {screen === "projection" && <Projection nestEgg={nestEgg} monthlyDraw={monthlyDraw} proj={proj} setProj={setProj} runway={runway} />}
+        <div style={S.buildLbl}>D·Budg · {BUILD_LABEL}</div>
       </div>
     </div>
   );
@@ -206,10 +246,10 @@ function JoshTile({ house, setHouse }) {
   return (
     <div style={{ ...S.stat, background: "#FFF0F0", border: "2px solid #C0392B", cursor: "pointer" }}
       onClick={() => { if (!editing) { setRaw(String(house.joshGift || 0)); setEditing(true); } }}>
-      <div style={{ ...S.statLbl, color: "#9A8060" }}>Denise's Portion of Josh Gift</div>
+      <div style={{ ...S.statLbl, color: MUTED }}>Denise's Portion of Josh Gift</div>
       {editing ? (
         <div style={{ position: "relative", margin: "6px auto", width: 120 }}>
-          <span style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "#9A8060", fontSize: 17 }}>$</span>
+          <span style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: MUTED, fontSize: 17 }}>$</span>
           <input
             type="text" inputMode="decimal" autoFocus
             style={{ ...S.numInput, width: 120, fontSize: 20, textAlign: "right" }}
@@ -222,13 +262,15 @@ function JoshTile({ house, setHouse }) {
       ) : (
         <div style={{ ...S.statVal, color: "#C0392B" }}>{fmt(house.joshGift || 0)}</div>
       )}
-      <div style={{ ...S.statSub, color: "#9A8060" }}>{editing ? "Tap away to save" : "Tap to edit · reduces nest egg"}</div>
+      <div style={{ ...S.statSub, color: MUTED }}>{editing ? "Tap away to save" : "Tap to edit · reduces nest egg"}</div>
     </div>
   );
 }
 
 function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway, tenYrDelta, proj, setProj, totalIncome, totalExpenses }) {
-  const runoutSoon = runway.date && runway.years < 5;
+  const curStrat0 = STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0];
+  const runoutDate = calcRunoutDate(nestEgg, monthlyDraw, proj[curStrat0.key], proj.inflationPct);
+  const runoutSoon = runoutDate && runway.years < 5;
   const [cityToast, setCityToast] = useState(null);
 
   const handleCityTap = (city) => {
@@ -237,10 +279,11 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
   };
 
   const toggleStrategy = () => {
-    setProj(p => ({ ...p, strategy: p.strategy === "fisher" ? "moneyMarket" : "fisher" }));
+    setProj(p => { const i = STRATEGIES.findIndex(st => st.id === p.strategy); return { ...p, strategy: STRATEGIES[(i + 1) % STRATEGIES.length].id }; });
   };
 
-  const stratLabel = proj.strategy === "fisher" ? "Fidelity Portfolio  " + proj.fisherReturnPct + "%" : "Money Market  " + proj.mmReturnPct + "%";
+  const curStrat = STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0];
+  const stratLabel = curStrat.name + "  " + proj[curStrat.key] + "%";
   const runwayLabel = runway.years >= 99 ? "100+ years" : runway.years + "y " + runway.months + "m";
 
   return (
@@ -257,13 +300,9 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
           </button>
         </div>
         <div style={S.heroText}>
-          <div style={S.heroRunway}>{runway.years >= 99 ? "∞" : runway.years + "y " + runway.months + "m"}</div>
-          <div style={S.heroSub}>Runway Remaining</div>
-          {runway.date && (
-            <div style={{ ...S.heroRunout, color: runoutSoon ? "#FF6868" : "#F5DEB3" }}>
-              Money runs out: {runway.date.toLocaleString("default", { month: "long", year: "numeric" })}
-            </div>
-          )}
+          <div style={S.heroKicker}>Money runs out on</div>
+          <div style={{ ...S.heroDate, color: runoutSoon ? "#FF8A8A" : "#E2BB5A" }}>{runoutDate ? fmtLong(runoutDate) : "Not within 100 years"}</div>
+          {runoutDate && <div style={S.heroAge}>at age {ageAt(runoutDate)}</div>}
         </div>
       </div>
       <div style={S.statGrid}>
@@ -273,9 +312,9 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
         <Stat label="Total Nest Egg After House Sale" value={fmt(nestEgg)} sub="Rent scenario" theme="gold" />
         <div style={{ ...S.stat, background: "#1A1208", border: "2px solid #C9A84C", cursor: "pointer" }}
           onClick={toggleStrategy}>
-          <div style={{ ...S.statLbl, color: "#9A8060" }}>Investment Strategy</div>
+          <div style={{ ...S.statLbl, color: MUTED_ON_DARK }}>Investment Strategy</div>
           <div style={{ ...S.statVal, color: "#C9A84C", fontSize: 18, lineHeight: 1.3 }}>{stratLabel}</div>
-          <div style={{ ...S.statSub, color: "#7A6040" }}>Tap to toggle · adjust on Cash & Investments tab</div>
+          <div style={{ ...S.statSub, color: MUTED_ON_DARK }}>Tap to toggle · adjust on Cash & Investments tab</div>
         </div>
         <Stat label="Monthly Draw" value={fmt(monthlyDraw)} sub="From nest egg (expenses − SS)" theme="danger" />
         <Stat
@@ -297,6 +336,9 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
           theme="danger"
         />
       </div>
+      <div style={{ padding: "20px 20px 0" }}>
+        <ProjectionChart nestEgg={nestEgg} monthlyDraw={monthlyDraw} proj={proj} runway={runway} />
+      </div>
     </div>
   );
 }
@@ -308,9 +350,9 @@ function Stat({ label, value, sub, theme }) {
   const bdr = theme === "gold" ? "2px solid #C9A84C" : theme === "danger" ? "2px solid #C0392B" : "1px solid #F0DEB4";
   return (
     <div style={{ ...S.stat, background: bg, border: bdr }}>
-      <div style={{ ...S.statLbl, color: "#9A8060" }}>{label}</div>
+      <div style={{ ...S.statLbl, color: theme === "gold" ? MUTED_ON_DARK : MUTED }}>{label}</div>
       <div style={{ ...S.statVal, color: val }}>{value}</div>
-      {sub && <div style={{ ...S.statSub, color: "#9A8060" }}>{sub}</div>}
+      {sub && <div style={{ ...S.statSub, color: theme === "gold" ? MUTED_ON_DARK : MUTED }}>{sub}</div>}
     </div>
   );
 }
@@ -323,7 +365,7 @@ function Budget({ dmv, setDmv, income, setIncome, fidelityWithdrawal, resetAll }
       <Card title="Income">
         <BRow label="Social Security" val={income.socialSecurity} onChange={v => setIncome(p => ({ ...p, socialSecurity: v }))} />
         <div style={S.brow}>
-          <span style={S.browLbl}>Fidelity Withdrawal <span style={{ color: "#9A8060", fontSize: 12, fontStyle: "italic" }}>(auto)</span></span>
+          <span style={S.browLbl}>Fidelity Withdrawal <span style={{ color: MUTED, fontSize: 12, }}>(auto)</span></span>
           <span style={{ ...S.goldNum, fontSize: 19 }}>{fmt(fidelityWithdrawal)}</span>
         </div>
         <TotalRow label="Monthly Total" main={income.socialSecurity + fidelityWithdrawal} />
@@ -395,9 +437,9 @@ function HouseDeal({ house, setHouse, houseNet }) {
         <HRow label="Denise's Portion of Josh Gift" field="joshGift" house={house} up={up} />
       </Card>
       <div style={{ ...S.card, background: "#1A1208", textAlign: "center", padding: 32 }}>
-        <div style={{ color: "#9A8060", fontSize: 12, textTransform: "uppercase", letterSpacing: 3, marginBottom: 8 }}>Net to Nest Egg</div>
+        <div style={{ color: MUTED_ON_DARK, fontSize: 13, textTransform: "uppercase", letterSpacing: 3, marginBottom: 8 }}>Net to Nest Egg</div>
         <div style={{ fontFamily: "'Playfair Display', serif", fontSize: 52, fontWeight: 700, color: houseNet < 0 ? "#FF6868" : "#C9A84C" }}>{fmt(houseNet)}</div>
-        <div style={{ color: "#7A6040", fontSize: 13, fontStyle: "italic", marginTop: 8 }}>Rent scenario — full proceeds kept</div>
+        <div style={{ color: MUTED_ON_DARK, fontSize: 15, marginTop: 8 }}>Rent scenario — full proceeds kept</div>
       </div>
     </div>
   );
@@ -412,35 +454,72 @@ function HRow({ label, field, house, up, pct }) {
   );
 }
 
+function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
+  const chartData = buildChartData(nestEgg, monthlyDraw, proj, runway);
+  const activeName = (STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0]).name;
+  const activeDate = calcRunoutDate(nestEgg, monthlyDraw, proj[(STRATEGIES.find(st => st.name === activeName)).key], proj.inflationPct);
+  return (
+    <Card>
+      <div style={{ color: MUTED, fontSize: 13, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Money runs out</div>
+      {STRATEGIES.map(st => {
+        const d = calcRunoutDate(nestEgg, monthlyDraw, proj[st.key], proj.inflationPct);
+        const isActive = st.name === activeName;
+        return (
+          <div key={st.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "6px 0", borderBottom: "1px solid #F0DEB4", fontWeight: isActive ? 700 : 400 }}>
+            <span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: st.stroke, marginRight: 8 }} />{st.name}</span>
+            <span style={{ color: d && d.getFullYear() - new Date().getFullYear() < 5 ? "#C0392B" : "#1A1208", textAlign: "right" }}>{d ? <>{fmtLong(d)}<br /><span style={{ fontSize: 15, fontWeight: 400, color: MUTED }}>at age {ageAt(d)}</span></> : "Not within 100 years"}</span>
+          </div>
+        );
+      })}
+      <p style={{ color: MUTED, fontSize: 15, lineHeight: 1.6, margin: "10px 0 16px" }}>
+        "Now" is today, {fmtLong(new Date())}. Dates are based on all the assumptions entered in the model: budget, house sale proceeds, Josh gift, each return rate and inflation.
+      </p>
+      {activeDate && <div style={S.warn}>{"⚠️ Plan needs adjustment before " + fmtLong(activeDate) + " (age " + ageAt(activeDate) + ")"}</div>}
+      <ResponsiveContainer width="100%" height={320}>
+        <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
+          <ReferenceArea y1={0} y2={-1e9} fill="#F5A9B8" fillOpacity={0.4} ifOverflow="hidden" />
+          <ReferenceLine y={0} stroke="#C0392B" strokeWidth={1.5} />
+          <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} />
+          <YAxis tickFormatter={v => (v < 0 ? "-$" : "$") + Math.abs(v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
+          <Tooltip formatter={(v, name) => [fmt(v), name]} contentStyle={{ fontFamily: "Cormorant Garamond, serif", background: "#FAF0DC", border: "1px solid #C9A84C", borderRadius: 6 }} />
+          <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 14 }} />
+          {STRATEGIES.map(st => (
+            <Line key={st.id} type="monotone" dataKey={st.name} stroke={st.stroke} strokeWidth={2.5} strokeDasharray={st.dash} dot={false} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </Card>
+  );
+}
+
 function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
   const up = (k, v) => setProj(p => ({ ...p, [k]: v }));
-  const projYears = Math.min(Math.ceil(runway.years + 3), 30);
-  const mmLine = buildProjectionLine(nestEgg, monthlyDraw, proj.mmReturnPct, proj.inflationPct, projYears);
-  const fishLine = buildProjectionLine(nestEgg, monthlyDraw, proj.fisherReturnPct, proj.inflationPct, projYears);
-  const chartData = mmLine.map((d, i) => ({
-    label: i === 0 ? "Now" : i + "yr", age: d.age,
-    "Money Market": mmLine[i].balance,
-    "Fidelity Portfolio": fishLine[i].balance,
-  }));
-  const firstNeg = chartData.find(d => d["Money Market"] < 0);
+  const chartData = buildChartData(nestEgg, monthlyDraw, proj, runway);
+  const activeName = (STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0]).name;
   return (
     <div style={S.page}>
       <h2 style={S.pageTitle}>Cash & Investments</h2>
       <Card title="Investment Strategy">
-        <div style={{ color: "#9A8060", fontSize: 12, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Dashboard runway uses</div>
+        <div style={{ color: MUTED, fontSize: 12, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Dashboard runway uses</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-          {[["moneyMarket", "Money Market  " + proj.mmReturnPct + "%"], ["fisher", "Fidelity Portfolio  " + proj.fisherReturnPct + "%"]].map(([id, lbl]) => (
-            <button key={id} style={{ ...S.stratBtn, ...(proj.strategy === id ? S.stratBtnOn : {}) }}
-              onClick={() => setProj(p => ({ ...p, strategy: id }))}>{lbl}</button>
+          {STRATEGIES.map(st => (
+            <button key={st.id} style={{ ...S.stratBtn, ...(proj.strategy === st.id ? S.stratBtnOn : {}) }}
+              onClick={() => setProj(p => ({ ...p, strategy: st.id }))}>{st.name + "  " + proj[st.key] + "%"}</button>
           ))}
         </div>
-        <p style={{ color: "#9A8060", fontSize: 14, lineHeight: 1.7, marginBottom: 6 }}>
+        <p style={{ color: MUTED, fontSize: 14, lineHeight: 1.7, marginBottom: 6 }}>
+          <strong style={{ color: "#1A1208" }}>Renasant Bank:</strong> Money left in the bank where the house proceeds sit today, earning nothing — the current situation and the baseline to beat.
+        </p>
+        <p style={{ color: MUTED, fontSize: 14, lineHeight: 1.7, marginBottom: 6 }}>
           <strong style={{ color: "#1A1208" }}>Money Market:</strong> Cash sitting safe — preserves principal but likely loses ground to inflation over time.
         </p>
-        <p style={{ color: "#9A8060", fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
+        <p style={{ color: MUTED, fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
           <strong style={{ color: "#1A1208" }}>Fidelity Portfolio:</strong> 50% bonds (IEF) / 40% S&P 500 (VOO) / 10% International (VEA) — more growth, more short-term volatility.
         </p>
         <div style={{ display: "flex", gap: 32, flexWrap: "wrap" }}>
+          <SliderField label="Renasant Bank Return %" value={proj.bankReturnPct} min={0} max={12} step={0.5}
+            onChange={v => up("bankReturnPct", v)} />
           <SliderField label="Money Market Return %" value={proj.mmReturnPct} min={0} max={12} step={0.5}
             onChange={v => up("mmReturnPct", v)} />
           <SliderField label="Fidelity Portfolio Return %" value={proj.fisherReturnPct} min={0} max={12} step={0.5}
@@ -449,33 +528,22 @@ function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
             onChange={v => up("inflationPct", v)} />
         </div>
       </Card>
-      <Card>
-        {firstNeg && <div style={S.warn}>{"⚠️ Plan needs adjustment by year " + firstNeg.label + " (age " + firstNeg.age + ")"}</div>}
-        <ResponsiveContainer width="100%" height={320}>
-          <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
-            <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} />
-            <YAxis tickFormatter={v => "$" + (v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
-            <Tooltip formatter={(v, name) => [fmt(v), name]} contentStyle={{ fontFamily: "Cormorant Garamond, serif", background: "#FAF0DC", border: "1px solid #C9A84C", borderRadius: 6 }} />
-            <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 14 }} />
-            <Line type="monotone" dataKey="Money Market" stroke="#C9A84C" strokeWidth={2.5} dot={false} />
-            <Line type="monotone" dataKey="Fidelity Portfolio" stroke="#8B4513" strokeWidth={2.5} strokeDasharray="6 3" dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </Card>
+      <ProjectionChart nestEgg={nestEgg} monthlyDraw={monthlyDraw} proj={proj} runway={runway} />
       <Card title="Year by Year">
         <div style={{ overflowX: "auto" }}>
           <table style={S.table}>
-            <thead><tr>{["Year", "Age", "Money Market", "Fidelity Portfolio"].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
+            <thead><tr>{["Year", "Age", ...STRATEGIES.map(st => st.name)].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
             <tbody>
               {chartData.map((d, i) => {
-                const mmNeg = d["Money Market"] < 0, fNeg = d["Fidelity Portfolio"] < 0;
+                const activeNeg = d[activeName] < 0;
                 return (
-                  <tr key={i} style={mmNeg ? { background: "#FFF0F0" } : i % 2 === 0 ? { background: "#FEFAF2" } : {}}>
+                  <tr key={i} style={activeNeg ? { background: "#FFF0F0" } : i % 2 === 0 ? { background: "#FEFAF2" } : {}}>
                     <td style={S.td}>{d.label}</td>
                     <td style={S.td}>{d.age}</td>
-                    <td style={{ ...S.td, color: mmNeg ? "#C0392B" : "#1A1208", fontWeight: mmNeg ? 700 : 500 }}>{fmt(d["Money Market"])}</td>
-                    <td style={{ ...S.td, color: fNeg ? "#C0392B" : "#1A1208", fontWeight: fNeg ? 700 : 500 }}>{fmt(d["Fidelity Portfolio"])}</td>
+                    {STRATEGIES.map(st => {
+                      const neg = d[st.name] < 0;
+                      return <td key={st.id} style={{ ...S.td, color: neg ? "#C0392B" : "#1A1208", fontWeight: neg ? 700 : 500 }}>{fmt(d[st.name])}</td>;
+                    })}
                   </tr>
                 );
               })}
@@ -490,7 +558,7 @@ function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
 function SliderField({ label, value, min, max, step, onChange }) {
   return (
     <label style={{ display: "flex", flexDirection: "column", gap: 6, cursor: "pointer" }}>
-      <span style={{ fontSize: 11, textTransform: "uppercase", letterSpacing: 2, color: "#9A8060" }}>{label}</span>
+      <span style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 2, color: MUTED }}>{label}</span>
       <input type="range" min={min} max={max} step={step} value={value} style={{ accentColor: "#C9A84C", width: 180 }} onChange={e => onChange(Number(e.target.value))} />
       <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, color: "#C9A84C" }}>{value}%</span>
     </label>
@@ -518,29 +586,30 @@ const S = {
   heroBg: { position: "absolute", inset: 0, backgroundSize: "contain", backgroundPosition: "center center", backgroundRepeat: "no-repeat" },
   heroShade: { position: "absolute", inset: 0, background: "linear-gradient(to bottom, rgba(26,18,8,.05) 0%, rgba(26,18,8,.6) 55%, rgba(26,18,8,.96) 100%)" },
   heroText: { position: "absolute", bottom: 28, left: 0, right: 0, textAlign: "center" },
-  heroRunway: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 80, fontWeight: 700, color: "#C9A84C", lineHeight: 1, textShadow: "0 2px 24px rgba(0,0,0,.6)" },
-  heroSub: { color: "#F5DEB3", fontSize: 14, letterSpacing: 5, textTransform: "uppercase", marginTop: 6, fontStyle: "italic" },
-  heroRunout: { fontSize: 15, marginTop: 10, letterSpacing: 1 },
+  heroKicker: { color: "#F5E6C4", fontSize: 17, letterSpacing: 5, textTransform: "uppercase", textShadow: "0 2px 14px rgba(0,0,0,.8)" },
+  heroDate: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(30px, 9vw, 52px)", fontWeight: 700, lineHeight: 1.15, marginTop: 8, textShadow: "0 2px 24px rgba(0,0,0,.8)" },
+  heroAge: { color: "#FFFFFF", fontFamily: "'Playfair Display', Georgia, serif", fontSize: "clamp(24px, 7vw, 38px)", fontWeight: 700, marginTop: 6, textShadow: "0 2px 18px rgba(0,0,0,.8)" },
   cityBtn: { background: "rgba(26,18,8,0.65)", border: "1px solid rgba(201,168,76,0.6)", color: "#F5DEB3", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 13, padding: "6px 14px", borderRadius: 20, cursor: "pointer", letterSpacing: 0.5, backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" },
   statGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 14, padding: "20px 20px 0" },
   stat: { borderRadius: 8, padding: 18, textAlign: "center" },
-  statLbl: { fontSize: 10, textTransform: "uppercase", letterSpacing: 2, marginBottom: 6 },
+  statLbl: { fontSize: 11, textTransform: "uppercase", letterSpacing: 2, marginBottom: 6 },
   statVal: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 26, fontWeight: 700, lineHeight: 1.1 },
-  statSub: { fontSize: 11, fontStyle: "italic", marginTop: 4 },
+  statSub: { fontSize: 13, marginTop: 4 },
   badge: { position: "absolute", top: 8, right: 8, background: "#C9A84C", color: "#1A1208", fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 10, letterSpacing: 0.5 },
+  buildLbl: { textAlign: "center", color: MUTED, fontSize: 13, letterSpacing: 1, padding: "8px 20px 0" },
   page: { padding: "28px 20px" },
   pageTitle: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 34, fontWeight: 700, marginBottom: 22, borderBottom: "2px solid #C9A84C", paddingBottom: 10 },
   card: { background: "#FFF9EF", border: "1px solid #F0DEB4", borderRadius: 8, padding: 22, marginBottom: 18 },
   cardTitle: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 19, fontStyle: "italic", marginBottom: 16 },
   brow: { display: "flex", justifyContent: "space-between", alignItems: "center", padding: "11px 0", borderBottom: "1px solid #F0DEB4" },
   browLbl: { fontSize: 15, flex: 1 },
-  dollar: { position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: "#9A8060", fontSize: 17, pointerEvents: "none" },
+  dollar: { position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: MUTED, fontSize: 17, pointerEvents: "none" },
   numInput: { width: 130, padding: "7px 8px 7px 22px", border: "1px solid #F0DEB4", borderRadius: 4, background: "#FAF0DC", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 19, color: "#1A1208", textAlign: "right" },
   goldNum: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, color: "#C9A84C" },
-  resetBtn: { background: "transparent", border: "1px solid #9A8060", color: "#9A8060", padding: "8px 20px", borderRadius: 4, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14, letterSpacing: 1 },
-  pill: { background: "transparent", border: "1px solid #F0DEB4", color: "#9A8060", padding: "6px 18px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14 },
+  resetBtn: { background: "transparent", border: "1px solid " + MUTED, color: MUTED, padding: "8px 20px", borderRadius: 4, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14, letterSpacing: 1 },
+  pill: { background: "transparent", border: "1px solid #F0DEB4", color: MUTED, padding: "6px 18px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14 },
   pillOn: { background: "#C9A84C", color: "#1A1208", border: "1px solid #C9A84C", fontWeight: 700 },
-  stratBtn: { background: "transparent", border: "1px solid #F0DEB4", color: "#9A8060", padding: "8px 22px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 15 },
+  stratBtn: { background: "transparent", border: "1px solid #F0DEB4", color: MUTED, padding: "8px 22px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 15 },
   stratBtnOn: { background: "#C9A84C", color: "#1A1208", border: "1px solid #C9A84C", fontWeight: 700 },
   warn: { background: "#FFF0F0", border: "1px solid #C0392B", color: "#C0392B", padding: "10px 16px", borderRadius: 6, marginBottom: 16, fontSize: 15, fontWeight: 600 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: 18 },
