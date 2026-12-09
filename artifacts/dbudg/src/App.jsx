@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 16 | 2026-12-09 18:07 ET | Pink banner: Money runs out on [date] (age); remove plan-needs-adjusting wording
+// D-Budg | Session 4 | Build 17 | 2026-12-09 18:35 ET | Banner shows years and months until money runs out, plus date and age
 
 import { useState, useEffect } from "react";
 import {
@@ -34,8 +34,23 @@ const MUTED = "#3E2F18";
 const GOLD_TEXT = "#7A5C0E";
 const MUTED_ON_DARK = "#F0E4C8";
 const fmtLong = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+const monthsUntil = d => {
+  const now = new Date();
+  let months = (d.getFullYear() - now.getFullYear()) * 12 + (d.getMonth() - now.getMonth());
+  if (d.getDate() < now.getDate()) months -= 1;
+  return Math.max(0, months);
+};
+const shortUntil = d => { const mo = monthsUntil(d); return Math.floor(mo / 12) + "y " + (mo % 12) + "m"; };
+const untilText = d => {
+  const months = monthsUntil(d);
+  const y = Math.floor(months / 12), m = months % 12;
+  const parts = [];
+  if (y) parts.push(y + (y === 1 ? " year" : " years"));
+  if (m || !y) parts.push(m + (m === 1 ? " month" : " months"));
+  return parts.join(", ");
+};
 const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
-const BUILD_LABEL = "Session 4 · Build 16 · 2026-12-09";
+const BUILD_LABEL = "Session 4 · Build 17 · 2026-12-09";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -285,7 +300,7 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
 
   const curStrat = STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0];
   const stratLabel = curStrat.name + "  " + proj[curStrat.key] + "%";
-  const runwayLabel = runway.years >= 99 ? "100+ years" : runway.years + "y " + runway.months + "m";
+  const runwayLabel = runoutDate ? shortUntil(runoutDate) : "100+ years";
 
   return (
     <div>
@@ -476,7 +491,12 @@ function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
       <p style={{ color: MUTED, fontSize: 15, fontWeight: 600, lineHeight: 1.6, margin: "10px 0 16px" }}>
         "Now" is today, {fmtLong(new Date())}. Dates are based on all the assumptions entered in the model: budget, house sale proceeds, Josh gift, each return rate and inflation.
       </p>
-      {activeDate && <div style={S.warn}>{"⚠️ Money runs out on " + fmtLong(activeDate) + " (age " + ageAt(activeDate) + ")"}</div>}
+      {activeDate && (
+        <div style={S.warn}>
+          <div>{"⚠️ Money runs out in " + untilText(activeDate)}</div>
+          <div style={{ fontSize: 15, fontWeight: 600, marginTop: 2 }}>{fmtLong(activeDate) + " · age " + ageAt(activeDate)}</div>
+        </div>
+      )}
       <ResponsiveContainer width="100%" height={320}>
         <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
