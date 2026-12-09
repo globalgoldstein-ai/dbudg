@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 12 | 2026-12-09 17:43 ET | Pink shading and red zero line below zero on chart
+// D-Budg | Session 4 | Build 13 | 2026-12-09 17:47 ET | Renasant Bank first + default; chart on dashboard; exact run-out dates; Josh gift default 30K
 
 import { useState, useEffect } from "react";
 import {
@@ -24,13 +24,13 @@ const SEED_HOUSE = {
   repairs: 0, moving: 10000, condoPrice: 300000, downPayment: 100000,
   capGainsRate: 0, rentInstead: true,
   fidelityBalance: 75883, fidelityDate: "April 2026",
-  joshGift: 15000,
+  joshGift: 30000,
 };
 
 const SEED_INCOME = { socialSecurity: 1900 };
-const SEED_PROJ = { strategy: "moneyMarket", mmReturnPct: 2.5, fisherReturnPct: 5, bankReturnPct: 0, inflationPct: 2.5 };
+const SEED_PROJ = { strategy: "bank", mmReturnPct: 2.5, fisherReturnPct: 5, bankReturnPct: 0, inflationPct: 2.5 };
 const STARTING_AGE = 78;
-const BUILD_LABEL = "Session 4 · Build 12 · 2026-12-09";
+const BUILD_LABEL = "Session 4 · Build 13 · 2026-12-09";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -97,6 +97,39 @@ function calcTotalExpenses(monthlyExpenses, inflationPct, totalMonths) {
   return total;
 }
 
+const STRATEGIES = [
+  { id: "bank", name: "Renasant Bank", key: "bankReturnPct", stroke: "#5B7FA6", dash: "2 4" },
+  { id: "moneyMarket", name: "Money Market", key: "mmReturnPct", stroke: "#C9A84C", dash: undefined },
+  { id: "fisher", name: "Fidelity Portfolio", key: "fisherReturnPct", stroke: "#8B4513", dash: "6 3" },
+];
+
+function calcRunoutDate(nestEgg, monthlyDraw, returnPct, inflationPct) {
+  const mReturn = returnPct / 100 / 12, mInflation = inflationPct / 100 / 12;
+  let bal = nestEgg, draw = monthlyDraw, m = 0;
+  while (m < 1200) {
+    const grown = bal * (1 + mReturn);
+    if (grown - draw <= 0) {
+      const frac = draw > 0 ? Math.max(0, Math.min(1, grown / draw)) : 0;
+      const d = new Date();
+      d.setMonth(d.getMonth() + m);
+      d.setDate(d.getDate() + Math.round(frac * 30));
+      return d;
+    }
+    bal = grown - draw; draw *= (1 + mInflation); m++;
+  }
+  return null;
+}
+
+function buildChartData(nestEgg, monthlyDraw, proj, runway) {
+  const years = Math.min(Math.ceil(runway.years + 3), 30);
+  const lines = STRATEGIES.map(st => buildProjectionLine(nestEgg, monthlyDraw, proj[st.key], proj.inflationPct, years));
+  return lines[0].map((d, i) => {
+    const row = { label: i === 0 ? "Now" : i + "yr", age: d.age };
+    STRATEGIES.forEach((st, k) => { row[st.name] = lines[k][i].balance; });
+    return row;
+  });
+}
+
 function NumInput({ val, onChange, pct }) {
   const [focused, setFocused] = useState(false);
   const display = focused
@@ -130,9 +163,10 @@ export default function App() {
   const [house, setHouse] = useState(() => ({ ...SEED_HOUSE, ...LS.get("house", {}) }));
   const [proj, setProj] = useState(() => {
     const p = { ...SEED_PROJ, ...LS.get("proj", {}) };
-    return { ...p, strategy: ["fisher", "bank"].includes(p.strategy) ? p.strategy : "moneyMarket" };
+    return { ...p, strategy: STRATEGIES.some(st => st.id === p.strategy) ? p.strategy : "bank" };
   });
-  const activeReturn = proj.strategy === "fisher" ? proj.fisherReturnPct : proj.strategy === "bank" ? proj.bankReturnPct : proj.mmReturnPct;
+  const activeStrat = STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0];
+  const activeReturn = proj[activeStrat.key];
 
   useEffect(() => LS.set("dmv", dmv), [dmv]);
   useEffect(() => LS.set("income", income), [income]);
@@ -239,10 +273,11 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
   };
 
   const toggleStrategy = () => {
-    setProj(p => ({ ...p, strategy: p.strategy === "moneyMarket" ? "fisher" : p.strategy === "fisher" ? "bank" : "moneyMarket" }));
+    setProj(p => { const i = STRATEGIES.findIndex(st => st.id === p.strategy); return { ...p, strategy: STRATEGIES[(i + 1) % STRATEGIES.length].id }; });
   };
 
-  const stratLabel = proj.strategy === "fisher" ? "Fidelity Portfolio  " + proj.fisherReturnPct + "%" : proj.strategy === "bank" ? "Renasant Bank  " + proj.bankReturnPct + "%" : "Money Market  " + proj.mmReturnPct + "%";
+  const curStrat = STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0];
+  const stratLabel = curStrat.name + "  " + proj[curStrat.key] + "%";
   const runwayLabel = runway.years >= 99 ? "100+ years" : runway.years + "y " + runway.months + "m";
 
   return (
@@ -298,6 +333,9 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
           sub={"During runway · longer strategy = higher total · " + runwayLabel}
           theme="danger"
         />
+      </div>
+      <div style={{ padding: "20px 20px 0" }}>
+        <ProjectionChart nestEgg={nestEgg} monthlyDraw={monthlyDraw} proj={proj} runway={runway} />
       </div>
     </div>
   );
@@ -414,82 +452,97 @@ function HRow({ label, field, house, up, pct }) {
   );
 }
 
+function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
+  const chartData = buildChartData(nestEgg, monthlyDraw, proj, runway);
+  const activeName = (STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0]).name;
+  const firstNeg = chartData.find(d => d[activeName] < 0);
+  const fmtDate = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return (
+    <Card>
+      <div style={{ color: "#9A8060", fontSize: 12, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Money runs out</div>
+      {STRATEGIES.map(st => {
+        const d = calcRunoutDate(nestEgg, monthlyDraw, proj[st.key], proj.inflationPct);
+        const isActive = st.name === activeName;
+        return (
+          <div key={st.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 12, padding: "6px 0", borderBottom: "1px solid #F0DEB4", fontWeight: isActive ? 700 : 400 }}>
+            <span><span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: st.stroke, marginRight: 8 }} />{st.name}</span>
+            <span style={{ color: d && d.getFullYear() - new Date().getFullYear() < 5 ? "#C0392B" : "#1A1208", textAlign: "right" }}>{d ? fmtDate(d) : "Not within 100 years"}</span>
+          </div>
+        );
+      })}
+      <p style={{ color: "#9A8060", fontSize: 13, fontStyle: "italic", lineHeight: 1.6, margin: "10px 0 16px" }}>
+        "Now" is today, {fmtDate(new Date())}. Dates are based on all the assumptions entered in the model: budget, house sale proceeds, Josh gift, each return rate and inflation.
+      </p>
+      {firstNeg && <div style={S.warn}>{"⚠️ Plan needs adjustment by year " + firstNeg.label + " (age " + firstNeg.age + ")"}</div>}
+      <ResponsiveContainer width="100%" height={320}>
+        <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
+          <ReferenceArea y1={0} y2={-1e9} fill="#F5A9B8" fillOpacity={0.4} ifOverflow="hidden" />
+          <ReferenceLine y={0} stroke="#C0392B" strokeWidth={1.5} />
+          <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} />
+          <YAxis tickFormatter={v => (v < 0 ? "-$" : "$") + Math.abs(v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
+          <Tooltip formatter={(v, name) => [fmt(v), name]} contentStyle={{ fontFamily: "Cormorant Garamond, serif", background: "#FAF0DC", border: "1px solid #C9A84C", borderRadius: 6 }} />
+          <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 14 }} />
+          {STRATEGIES.map(st => (
+            <Line key={st.id} type="monotone" dataKey={st.name} stroke={st.stroke} strokeWidth={2.5} strokeDasharray={st.dash} dot={false} />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </Card>
+  );
+}
+
 function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
   const up = (k, v) => setProj(p => ({ ...p, [k]: v }));
-  const projYears = Math.min(Math.ceil(runway.years + 3), 30);
-  const mmLine = buildProjectionLine(nestEgg, monthlyDraw, proj.mmReturnPct, proj.inflationPct, projYears);
-  const fishLine = buildProjectionLine(nestEgg, monthlyDraw, proj.fisherReturnPct, proj.inflationPct, projYears);
-  const bankLine = buildProjectionLine(nestEgg, monthlyDraw, proj.bankReturnPct, proj.inflationPct, projYears);
-  const chartData = mmLine.map((d, i) => ({
-    label: i === 0 ? "Now" : i + "yr", age: d.age,
-    "Money Market": mmLine[i].balance,
-    "Fidelity Portfolio": fishLine[i].balance,
-    "Renasant Bank": bankLine[i].balance,
-  }));
-  const activeName = proj.strategy === "fisher" ? "Fidelity Portfolio" : proj.strategy === "bank" ? "Renasant Bank" : "Money Market";
-  const firstNeg = chartData.find(d => d[activeName] < 0);
+  const chartData = buildChartData(nestEgg, monthlyDraw, proj, runway);
+  const activeName = (STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0]).name;
   return (
     <div style={S.page}>
       <h2 style={S.pageTitle}>Cash & Investments</h2>
       <Card title="Investment Strategy">
         <div style={{ color: "#9A8060", fontSize: 12, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Dashboard runway uses</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
-          {[["moneyMarket", "Money Market  " + proj.mmReturnPct + "%"], ["fisher", "Fidelity Portfolio  " + proj.fisherReturnPct + "%"], ["bank", "Renasant Bank  " + proj.bankReturnPct + "%"]].map(([id, lbl]) => (
-            <button key={id} style={{ ...S.stratBtn, ...(proj.strategy === id ? S.stratBtnOn : {}) }}
-              onClick={() => setProj(p => ({ ...p, strategy: id }))}>{lbl}</button>
+          {STRATEGIES.map(st => (
+            <button key={st.id} style={{ ...S.stratBtn, ...(proj.strategy === st.id ? S.stratBtnOn : {}) }}
+              onClick={() => setProj(p => ({ ...p, strategy: st.id }))}>{st.name + "  " + proj[st.key] + "%"}</button>
           ))}
         </div>
         <p style={{ color: "#9A8060", fontSize: 14, lineHeight: 1.7, marginBottom: 6 }}>
-          <strong style={{ color: "#1A1208" }}>Money Market:</strong> Cash sitting safe — preserves principal but likely loses ground to inflation over time.
+          <strong style={{ color: "#1A1208" }}>Renasant Bank:</strong> Money left in the bank where the house proceeds sit today, earning nothing — the current situation and the baseline to beat.
         </p>
         <p style={{ color: "#9A8060", fontSize: 14, lineHeight: 1.7, marginBottom: 6 }}>
-          <strong style={{ color: "#1A1208" }}>Fidelity Portfolio:</strong> 50% bonds (IEF) / 40% S&P 500 (VOO) / 10% International (VEA) — more growth, more short-term volatility.
+          <strong style={{ color: "#1A1208" }}>Money Market:</strong> Cash sitting safe — preserves principal but likely loses ground to inflation over time.
         </p>
         <p style={{ color: "#9A8060", fontSize: 14, lineHeight: 1.7, marginBottom: 20 }}>
-          <strong style={{ color: "#1A1208" }}>Renasant Bank:</strong> Money left in the bank where the house proceeds sit today, earning nothing — the baseline to beat.
+          <strong style={{ color: "#1A1208" }}>Fidelity Portfolio:</strong> 50% bonds (IEF) / 40% S&P 500 (VOO) / 10% International (VEA) — more growth, more short-term volatility.
         </p>
         <div style={{ display: "flex", gap: 32, flexWrap: "wrap" }}>
+          <SliderField label="Renasant Bank Return %" value={proj.bankReturnPct} min={0} max={12} step={0.5}
+            onChange={v => up("bankReturnPct", v)} />
           <SliderField label="Money Market Return %" value={proj.mmReturnPct} min={0} max={12} step={0.5}
             onChange={v => up("mmReturnPct", v)} />
           <SliderField label="Fidelity Portfolio Return %" value={proj.fisherReturnPct} min={0} max={12} step={0.5}
             onChange={v => up("fisherReturnPct", v)} />
-          <SliderField label="Renasant Bank Return %" value={proj.bankReturnPct} min={0} max={12} step={0.5}
-            onChange={v => up("bankReturnPct", v)} />
           <SliderField label="Inflation %" value={proj.inflationPct} min={0} max={10} step={0.5}
             onChange={v => up("inflationPct", v)} />
         </div>
       </Card>
-      <Card>
-        {firstNeg && <div style={S.warn}>{"⚠️ Plan needs adjustment by year " + firstNeg.label + " (age " + firstNeg.age + ")"}</div>}
-        <ResponsiveContainer width="100%" height={320}>
-          <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
-            <ReferenceArea y1={0} y2={-1e9} fill="#F5A9B8" fillOpacity={0.4} ifOverflow="hidden" />
-            <ReferenceLine y={0} stroke="#C0392B" strokeWidth={1.5} />
-            <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} />
-            <YAxis tickFormatter={v => (v < 0 ? "-$" : "$") + Math.abs(v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
-            <Tooltip formatter={(v, name) => [fmt(v), name]} contentStyle={{ fontFamily: "Cormorant Garamond, serif", background: "#FAF0DC", border: "1px solid #C9A84C", borderRadius: 6 }} />
-            <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 14 }} />
-            <Line type="monotone" dataKey="Money Market" stroke="#C9A84C" strokeWidth={2.5} dot={false} />
-            <Line type="monotone" dataKey="Fidelity Portfolio" stroke="#8B4513" strokeWidth={2.5} strokeDasharray="6 3" dot={false} />
-            <Line type="monotone" dataKey="Renasant Bank" stroke="#5B7FA6" strokeWidth={2.5} strokeDasharray="2 4" dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </Card>
+      <ProjectionChart nestEgg={nestEgg} monthlyDraw={monthlyDraw} proj={proj} runway={runway} />
       <Card title="Year by Year">
         <div style={{ overflowX: "auto" }}>
           <table style={S.table}>
-            <thead><tr>{["Year", "Age", "Money Market", "Fidelity Portfolio", "Renasant Bank"].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
+            <thead><tr>{["Year", "Age", ...STRATEGIES.map(st => st.name)].map(h => <th key={h} style={S.th}>{h}</th>)}</tr></thead>
             <tbody>
               {chartData.map((d, i) => {
-                const mmNeg = d["Money Market"] < 0, fNeg = d["Fidelity Portfolio"] < 0, bNeg = d["Renasant Bank"] < 0;
+                const activeNeg = d[activeName] < 0;
                 return (
-                  <tr key={i} style={mmNeg ? { background: "#FFF0F0" } : i % 2 === 0 ? { background: "#FEFAF2" } : {}}>
+                  <tr key={i} style={activeNeg ? { background: "#FFF0F0" } : i % 2 === 0 ? { background: "#FEFAF2" } : {}}>
                     <td style={S.td}>{d.label}</td>
                     <td style={S.td}>{d.age}</td>
-                    <td style={{ ...S.td, color: mmNeg ? "#C0392B" : "#1A1208", fontWeight: mmNeg ? 700 : 500 }}>{fmt(d["Money Market"])}</td>
-                    <td style={{ ...S.td, color: fNeg ? "#C0392B" : "#1A1208", fontWeight: fNeg ? 700 : 500 }}>{fmt(d["Fidelity Portfolio"])}</td>
-                    <td style={{ ...S.td, color: bNeg ? "#C0392B" : "#1A1208", fontWeight: bNeg ? 700 : 500 }}>{fmt(d["Renasant Bank"])}</td>
+                    {STRATEGIES.map(st => {
+                      const neg = d[st.name] < 0;
+                      return <td key={st.id} style={{ ...S.td, color: neg ? "#C0392B" : "#1A1208", fontWeight: neg ? 700 : 500 }}>{fmt(d[st.name])}</td>;
+                    })}
                   </tr>
                 );
               })}
