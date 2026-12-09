@@ -1,8 +1,8 @@
-// D-Budg | Session 4 | Build 11 | 2026-12-09 17:42 ET | Add Renasant Bank (0%) as third strategy with own slider, line, column
+// D-Budg | Session 4 | Build 12 | 2026-12-09 17:43 ET | Pink shading and red zero line below zero on chart
 
 import { useState, useEffect } from "react";
 import {
-  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
+  LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea, ReferenceLine,
 } from "recharts";
 
 const SEED_DMV = {
@@ -30,7 +30,7 @@ const SEED_HOUSE = {
 const SEED_INCOME = { socialSecurity: 1900 };
 const SEED_PROJ = { strategy: "moneyMarket", mmReturnPct: 2.5, fisherReturnPct: 5, bankReturnPct: 0, inflationPct: 2.5 };
 const STARTING_AGE = 78;
-const BUILD_LABEL = "Session 4 · Build 11 · 2026-12-09";
+const BUILD_LABEL = "Session 4 · Build 12 · 2026-12-09";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -464,8 +464,10 @@ function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
         <ResponsiveContainer width="100%" height={320}>
           <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
             <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
+            <ReferenceArea y1={0} y2={-1e9} fill="#F5A9B8" fillOpacity={0.4} ifOverflow="hidden" />
+            <ReferenceLine y={0} stroke="#C0392B" strokeWidth={1.5} />
             <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} />
-            <YAxis tickFormatter={v => "$" + (v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
+            <YAxis tickFormatter={v => (v < 0 ? "-$" : "$") + Math.abs(v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
             <Tooltip formatter={(v, name) => [fmt(v), name]} contentStyle={{ fontFamily: "Cormorant Garamond, serif", background: "#FAF0DC", border: "1px solid #C9A84C", borderRadius: 6 }} />
             <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 14 }} />
             <Line type="monotone" dataKey="Money Market" stroke="#C9A84C" strokeWidth={2.5} dot={false} />
