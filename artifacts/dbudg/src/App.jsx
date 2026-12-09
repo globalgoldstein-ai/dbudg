@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 14 | 2026-12-09 17:57 ET | Josh gift default 15K; darker non-italic text; stark run-out hero with age; consistent warning
+// D-Budg | Session 4 | Build 15 | 2026-12-09 18:02 ET | Higher-contrast text; replace warning box with plain money-runs-out sentence
 
 import { useState, useEffect } from "react";
 import {
@@ -30,11 +30,12 @@ const SEED_HOUSE = {
 const SEED_INCOME = { socialSecurity: 1900 };
 const SEED_PROJ = { strategy: "bank", mmReturnPct: 2.5, fisherReturnPct: 5, bankReturnPct: 0, inflationPct: 2.5 };
 const STARTING_AGE = 78;
-const MUTED = "#5E4B2E";
-const MUTED_ON_DARK = "#D9C9A8";
+const MUTED = "#3E2F18";
+const GOLD_TEXT = "#7A5C0E";
+const MUTED_ON_DARK = "#F0E4C8";
 const fmtLong = d => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
-const BUILD_LABEL = "Session 4 · Build 14 · 2026-12-09";
+const BUILD_LABEL = "Session 4 · Build 15 · 2026-12-09";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -457,10 +458,10 @@ function HRow({ label, field, house, up, pct }) {
 function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
   const chartData = buildChartData(nestEgg, monthlyDraw, proj, runway);
   const activeName = (STRATEGIES.find(st => st.id === proj.strategy) || STRATEGIES[0]).name;
-  const activeDate = calcRunoutDate(nestEgg, monthlyDraw, proj[(STRATEGIES.find(st => st.name === activeName)).key], proj.inflationPct);
   return (
     <Card>
-      <div style={{ color: MUTED, fontSize: 13, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Money runs out</div>
+      <div style={{ color: MUTED, fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Money runs out</div>
+      <p style={{ color: "#1A1208", fontSize: 16, fontWeight: 600, lineHeight: 1.5, margin: "0 0 10px" }}>The plan needs adjusting well before these dates.</p>
       {STRATEGIES.map(st => {
         const d = calcRunoutDate(nestEgg, monthlyDraw, proj[st.key], proj.inflationPct);
         const isActive = st.name === activeName;
@@ -471,19 +472,18 @@ function ProjectionChart({ nestEgg, monthlyDraw, proj, runway }) {
           </div>
         );
       })}
-      <p style={{ color: MUTED, fontSize: 15, lineHeight: 1.6, margin: "10px 0 16px" }}>
+      <p style={{ color: MUTED, fontSize: 15, fontWeight: 600, lineHeight: 1.6, margin: "10px 0 16px" }}>
         "Now" is today, {fmtLong(new Date())}. Dates are based on all the assumptions entered in the model: budget, house sale proceeds, Josh gift, each return rate and inflation.
       </p>
-      {activeDate && <div style={S.warn}>{"⚠️ Plan needs adjustment before " + fmtLong(activeDate) + " (age " + ageAt(activeDate) + ")"}</div>}
       <ResponsiveContainer width="100%" height={320}>
         <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#E8D8B0" />
           <ReferenceArea y1={0} y2={-1e9} fill="#F5A9B8" fillOpacity={0.4} ifOverflow="hidden" />
           <ReferenceLine y={0} stroke="#C0392B" strokeWidth={1.5} />
-          <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} />
-          <YAxis tickFormatter={v => (v < 0 ? "-$" : "$") + Math.abs(v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 12 }} width={56} />
+          <XAxis dataKey="label" tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 13, fill: MUTED }} />
+          <YAxis tickFormatter={v => (v < 0 ? "-$" : "$") + Math.abs(v / 1000).toFixed(0) + "k"} tick={{ fontFamily: "Cormorant Garamond, serif", fontSize: 13, fill: MUTED }} width={56} />
           <Tooltip formatter={(v, name) => [fmt(v), name]} contentStyle={{ fontFamily: "Cormorant Garamond, serif", background: "#FAF0DC", border: "1px solid #C9A84C", borderRadius: 6 }} />
-          <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 14 }} />
+          <Legend wrapperStyle={{ fontFamily: "Cormorant Garamond, serif", fontSize: 15 }} formatter={v => <span style={{ color: "#1A1208", fontWeight: 600 }}>{v}</span>} />
           {STRATEGIES.map(st => (
             <Line key={st.id} type="monotone" dataKey={st.name} stroke={st.stroke} strokeWidth={2.5} strokeDasharray={st.dash} dot={false} />
           ))}
@@ -501,7 +501,7 @@ function Projection({ nestEgg, monthlyDraw, proj, setProj, runway }) {
     <div style={S.page}>
       <h2 style={S.pageTitle}>Cash & Investments</h2>
       <Card title="Investment Strategy">
-        <div style={{ color: MUTED, fontSize: 12, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Dashboard runway uses</div>
+        <div style={{ color: MUTED, fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: 2, marginBottom: 10 }}>Dashboard runway uses</div>
         <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginBottom: 16 }}>
           {STRATEGIES.map(st => (
             <button key={st.id} style={{ ...S.stratBtn, ...(proj.strategy === st.id ? S.stratBtnOn : {}) }}
@@ -560,7 +560,7 @@ function SliderField({ label, value, min, max, step, onChange }) {
     <label style={{ display: "flex", flexDirection: "column", gap: 6, cursor: "pointer" }}>
       <span style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 2, color: MUTED }}>{label}</span>
       <input type="range" min={min} max={max} step={step} value={value} style={{ accentColor: "#C9A84C", width: 180 }} onChange={e => onChange(Number(e.target.value))} />
-      <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, color: "#C9A84C" }}>{value}%</span>
+      <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, fontWeight: 700, color: GOLD_TEXT }}>{value}%</span>
     </label>
   );
 }
@@ -592,11 +592,11 @@ const S = {
   cityBtn: { background: "rgba(26,18,8,0.65)", border: "1px solid rgba(201,168,76,0.6)", color: "#F5DEB3", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 13, padding: "6px 14px", borderRadius: 20, cursor: "pointer", letterSpacing: 0.5, backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" },
   statGrid: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))", gap: 14, padding: "20px 20px 0" },
   stat: { borderRadius: 8, padding: 18, textAlign: "center" },
-  statLbl: { fontSize: 11, textTransform: "uppercase", letterSpacing: 2, marginBottom: 6 },
+  statLbl: { fontWeight: 600, fontSize: 11, textTransform: "uppercase", letterSpacing: 2, marginBottom: 6 },
   statVal: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 26, fontWeight: 700, lineHeight: 1.1 },
-  statSub: { fontSize: 13, marginTop: 4 },
+  statSub: { fontSize: 13, fontWeight: 600, marginTop: 4 },
   badge: { position: "absolute", top: 8, right: 8, background: "#C9A84C", color: "#1A1208", fontSize: 10, fontWeight: 700, padding: "2px 7px", borderRadius: 10, letterSpacing: 0.5 },
-  buildLbl: { textAlign: "center", color: MUTED, fontSize: 13, letterSpacing: 1, padding: "8px 20px 0" },
+  buildLbl: { textAlign: "center", color: MUTED, fontSize: 13, fontWeight: 600, letterSpacing: 1, padding: "8px 20px 0" },
   page: { padding: "28px 20px" },
   pageTitle: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 34, fontWeight: 700, marginBottom: 22, borderBottom: "2px solid #C9A84C", paddingBottom: 10 },
   card: { background: "#FFF9EF", border: "1px solid #F0DEB4", borderRadius: 8, padding: 22, marginBottom: 18 },
@@ -605,13 +605,12 @@ const S = {
   browLbl: { fontSize: 15, flex: 1 },
   dollar: { position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", color: MUTED, fontSize: 17, pointerEvents: "none" },
   numInput: { width: 130, padding: "7px 8px 7px 22px", border: "1px solid #F0DEB4", borderRadius: 4, background: "#FAF0DC", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 19, color: "#1A1208", textAlign: "right" },
-  goldNum: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, color: "#C9A84C" },
+  goldNum: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, color: GOLD_TEXT },
   resetBtn: { background: "transparent", border: "1px solid " + MUTED, color: MUTED, padding: "8px 20px", borderRadius: 4, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14, letterSpacing: 1 },
   pill: { background: "transparent", border: "1px solid #F0DEB4", color: MUTED, padding: "6px 18px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14 },
   pillOn: { background: "#C9A84C", color: "#1A1208", border: "1px solid #C9A84C", fontWeight: 700 },
   stratBtn: { background: "transparent", border: "1px solid #F0DEB4", color: MUTED, padding: "8px 22px", borderRadius: 20, cursor: "pointer", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 15 },
   stratBtnOn: { background: "#C9A84C", color: "#1A1208", border: "1px solid #C9A84C", fontWeight: 700 },
-  warn: { background: "#FFF0F0", border: "1px solid #C0392B", color: "#C0392B", padding: "10px 16px", borderRadius: 6, marginBottom: 16, fontSize: 15, fontWeight: 600 },
   table: { width: "100%", borderCollapse: "collapse", fontSize: 18 },
   th: { textAlign: "left", padding: "10px 14px", background: "#1A1208", color: "#C9A84C", fontFamily: "'Playfair Display', Georgia, serif", fontSize: 13, letterSpacing: 1 },
   td: { padding: "10px 14px", borderBottom: "1px solid #F0DEB4", fontSize: 18 },
