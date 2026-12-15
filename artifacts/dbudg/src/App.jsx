@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 17 | 2026-12-09 18:35 ET | Banner shows years and months until money runs out, plus date and age
+// D-Budg | Session 4 | Build 18 | 2026-12-14 22:40 ET | Nav tabs fit phone width so House Sale is no longer cut off
 
 import { useState, useEffect } from "react";
 import {
@@ -50,7 +50,7 @@ const untilText = d => {
   return parts.join(", ");
 };
 const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
-const BUILD_LABEL = "Session 4 · Build 17 · 2026-12-09";
+const BUILD_LABEL = "Session 4 · Build 18 · 2026-12-14";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -599,10 +599,10 @@ function Card({ title, children }) {
 const S = {
   root: { minHeight: "100vh", background: "#FAF0DC", fontFamily: "'Cormorant Garamond', Georgia, serif", color: "#1A1208" },
   wrap: { maxWidth: 900, margin: "0 auto", paddingBottom: 60 },
-  nav: { background: "#1A1208", borderBottom: "2px solid #C9A84C", padding: "8px 16px 0", position: "sticky", top: 0, zIndex: 100 },
+  nav: { background: "#1A1208", borderBottom: "2px solid #C9A84C", padding: "8px 10px 0", position: "sticky", top: 0, zIndex: 100 },
   brand: { fontFamily: "'Playfair Display', Georgia, serif", fontSize: 22, color: "#C9A84C", fontStyle: "italic", fontWeight: 700, letterSpacing: 2, marginBottom: 6, display: "block" },
-  tabs: { display: "flex", overflowX: "auto", gap: 2, paddingBottom: 6, msOverflowStyle: "none", scrollbarWidth: "none" },
-  tab: { background: "transparent", border: "none", color: "#C8B89A", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 14, padding: "6px 12px", borderRadius: 4, cursor: "pointer", letterSpacing: 0.5, flexShrink: 0 },
+  tabs: { display: "flex", overflowX: "auto", justifyContent: "space-between", gap: 0, paddingBottom: 6, msOverflowStyle: "none", scrollbarWidth: "none" },
+  tab: { background: "transparent", border: "none", color: "#C8B89A", fontFamily: "'Cormorant Garamond', Georgia, serif", fontSize: 13, padding: "6px 8px", borderRadius: 4, cursor: "pointer", letterSpacing: 0, whiteSpace: "nowrap", flexShrink: 0 },
   tabActive: { background: "#C9A84C", color: "#1A1208", fontWeight: 700 },
   heroWrap: { position: "relative", height: 460, overflow: "hidden" },
   heroBg: { position: "absolute", inset: 0, backgroundSize: "contain", backgroundPosition: "center center", backgroundRepeat: "no-repeat" },
