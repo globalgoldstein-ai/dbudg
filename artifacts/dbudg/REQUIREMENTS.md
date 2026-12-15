@@ -3,7 +3,7 @@
 - **URL:** dbudg.netlify.app
 - **Repo:** github.com/globalgoldstein-ai/dbudg
 - **File:** `artifacts/dbudg/src/App.jsx`
-- **Last build:** Session 4 | Build 17 | 2026-12-09 (build label shown in footer of every screen via `BUILD_LABEL`)
+- **Last build:** Session 4 | Build 19 | 2026-12-14 (build label shown in footer of every screen via `BUILD_LABEL`)
 - **Stack:** React + Vite, single file, localStorage only, no backend
 - **Workflow:** Claude builds on a branch, opens a PR, Netlify Deploy Preview is checked on iPhone, "Ship it" merges to main (see App Building Protocol)
 
@@ -18,13 +18,13 @@
 |---|---|---|
 | Fidelity Account | `house.fidelityBalance` | default |
 | House Proceeds — Rent Scenario | `houseNetRent` | default |
-| Denise's Portion of Josh Gift | `house.joshGift` | red, inline editable on tap |
+| Denise's Portion of Josh Gift | `house.joshGift` | outflow (cream, dashed dark-red border), inline editable on tap |
 | Total Nest Egg After House Sale | `nestEgg` | gold |
-| Investment Strategy | cycles Bank → Money Market → Fidelity, shows current rate | gold/dark, tappable |
-| Monthly Draw | `monthlyDraw` | red |
+| Investment Strategy | cycles Bank → Money Market → Fidelity, shows current rate | cream, dashed gold border, "Tap to change" (a control, not a result) |
+| Monthly Draw | `monthlyDraw` | outflow |
 | To Last 10 Years | cut or headroom vs 10yr target | red if over, gold if under |
 | Lifetime Income | SS + Fidelity draws over runway | gold |
-| Lifetime Expenses | inflation-adjusted total over runway | red |
+| Lifetime Expenses | inflation-adjusted total over runway | outflow |
 
 ## Hero image
 - Text overlay is stark: kicker "Money runs out on", large gold date, "at age N" (red if under 5 years). Age = `STARTING_AGE` (78) + years from today
@@ -87,7 +87,7 @@ New defaults never overwrite saved values; "Reset All to Defaults" does.
 
 ## Invariants
 - Text contrast: body text uses `MUTED` (#3E2F18), gold text on cream uses `GOLD_TEXT` (#7A5C0E), on dark uses `MUTED_ON_DARK`; no italics in body text
-- Red/pink is for warnings (the banner, below-zero chart area); never put it on normal values
+- Tile color rules: cream = plain facts; dark/gold = headline results; `outflow` theme (cream, dark-red `OUTFLOW` #8E1F14 number) = normal money out; bright red/pink = warnings only (To Last 10 Years when a cut is needed, the banner, below-zero chart area)
 - `fidelityWithdrawal` is always auto-calculated, never user-editable
 - `nestEgg` always uses rent scenario — buy scenario tile removed from dashboard (may return later)
 - localStorage key prefix is always `dbudg-`
@@ -97,7 +97,6 @@ New defaults never overwrite saved values; "Reset All to Defaults" does.
 - Nav tab label is "House Sale" not "House Deal"
 
 ## Pending ideas (not approved)
-- Dashboard tile color cleanup (reserve red for real warnings; Strategy tile as cream "Tap to change" control)
 - Blended line: Renasant for house proceeds + Fidelity for the rest
 - `CLAUDE.md` in the repo with stack rules
 - Withdrawal rate tile on dashboard
@@ -131,3 +130,5 @@ New defaults never overwrite saved values; "Reset All to Defaults" does.
 | 4 | 9 | 2026-11-30 | Cash & Investments tab moved left, Josh gift relabeled "Denise's Portion of Josh Gift" |
 | 4 | 10–14 | 2026-12-09 | Build label footer, Renasant Bank strategy (default, first), dashboard chart, run-out date hero, readable text, Josh gift default $15,000, pink below-zero shading, exact run-out dates |
 | 4 | 15–17 | 2026-12-09 | Higher-contrast text, banner "Money runs out in X years, Y months" with date and age, Lifetime tiles use the same date-based runway |
+| 4 | 18 | 2026-12-14 | Nav tabs resized so House Sale is not cut off on phones |
+| 4 | 19 | 2026-12-14 | Tile colors: red only for warnings, outflow tiles cream with dark-red number, Strategy tile is a tap-to-change control |

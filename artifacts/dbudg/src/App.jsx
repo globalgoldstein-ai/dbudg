@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 18 | 2026-12-14 22:40 ET | Nav tabs fit phone width so House Sale is no longer cut off
+// D-Budg | Session 4 | Build 19 | 2026-12-14 22:45 ET | Tile colors: red only for warnings, outflows cream with dark-red number, strategy tile is a tap-to-change control
 
 import { useState, useEffect } from "react";
 import {
@@ -50,7 +50,8 @@ const untilText = d => {
   return parts.join(", ");
 };
 const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
-const BUILD_LABEL = "Session 4 · Build 18 · 2026-12-14";
+const OUTFLOW = "#8E1F14"; // dark red number for plain outflows; bright red is reserved for warnings
+const BUILD_LABEL = "Session 4 · Build 19 · 2026-12-14";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -260,7 +261,7 @@ function JoshTile({ house, setHouse }) {
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState("");
   return (
-    <div style={{ ...S.stat, background: "#FFF0F0", border: "2px solid #C0392B", cursor: "pointer" }}
+    <div style={{ ...S.stat, background: "#FFF9EF", border: "1px dashed #8E1F14", cursor: "pointer" }}
       onClick={() => { if (!editing) { setRaw(String(house.joshGift || 0)); setEditing(true); } }}>
       <div style={{ ...S.statLbl, color: MUTED }}>Denise's Portion of Josh Gift</div>
       {editing ? (
@@ -276,7 +277,7 @@ function JoshTile({ house, setHouse }) {
           />
         </div>
       ) : (
-        <div style={{ ...S.statVal, color: "#C0392B" }}>{fmt(house.joshGift || 0)}</div>
+        <div style={{ ...S.statVal, color: OUTFLOW }}>{fmt(house.joshGift || 0)}</div>
       )}
       <div style={{ ...S.statSub, color: MUTED }}>{editing ? "Tap away to save" : "Tap to edit · reduces nest egg"}</div>
     </div>
@@ -326,13 +327,13 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
         <Stat label="House Proceeds" value={fmt(houseNetRent)} sub="Rent Scenario" />
         <JoshTile house={house} setHouse={setHouse} />
         <Stat label="Total Nest Egg After House Sale" value={fmt(nestEgg)} sub="Rent scenario" theme="gold" />
-        <div style={{ ...S.stat, background: "#1A1208", border: "2px solid #C9A84C", cursor: "pointer" }}
+        <div style={{ ...S.stat, background: "#FFF9EF", border: "1px dashed " + GOLD_TEXT, cursor: "pointer" }}
           onClick={toggleStrategy}>
-          <div style={{ ...S.statLbl, color: MUTED_ON_DARK }}>Investment Strategy</div>
-          <div style={{ ...S.statVal, color: "#C9A84C", fontSize: 18, lineHeight: 1.3 }}>{stratLabel}</div>
-          <div style={{ ...S.statSub, color: MUTED_ON_DARK }}>Tap to toggle · adjust on Cash & Investments tab</div>
+          <div style={{ ...S.statLbl, color: MUTED }}>Investment Strategy</div>
+          <div style={{ ...S.statVal, color: GOLD_TEXT, fontSize: 18, lineHeight: 1.3 }}>{stratLabel}</div>
+          <div style={{ ...S.statSub, color: MUTED }}>Tap to change · adjust rates on Cash & Investments tab</div>
         </div>
-        <Stat label="Monthly Draw" value={fmt(monthlyDraw)} sub="From nest egg (expenses − SS)" theme="danger" />
+        <Stat label="Monthly Draw" value={fmt(monthlyDraw)} sub="From nest egg (expenses − SS)" theme="outflow" />
         <Stat
           label="To Last 10 Years"
           value={fmt(Math.abs(tenYrDelta))}
@@ -349,7 +350,7 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
           label="Lifetime Expenses"
           value={fmt(totalExpenses)}
           sub={"During runway · longer strategy = higher total · " + runwayLabel}
-          theme="danger"
+          theme="outflow"
         />
       </div>
       <div style={{ padding: "20px 20px 0" }}>
@@ -362,7 +363,7 @@ function Dashboard({ nestEgg, houseNetRent, house, setHouse, monthlyDraw, runway
 function Stat({ label, value, sub, theme }) {
   theme = theme || "default";
   const bg = theme === "gold" ? "#1A1208" : theme === "danger" ? "#FFF0F0" : "#FFF9EF";
-  const val = theme === "gold" ? "#C9A84C" : theme === "danger" ? "#C0392B" : "#1A1208";
+  const val = theme === "gold" ? "#C9A84C" : theme === "danger" ? "#C0392B" : theme === "outflow" ? OUTFLOW : "#1A1208";
   const bdr = theme === "gold" ? "2px solid #C9A84C" : theme === "danger" ? "2px solid #C0392B" : "1px solid #F0DEB4";
   return (
     <div style={{ ...S.stat, background: bg, border: bdr }}>
