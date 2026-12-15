@@ -3,13 +3,13 @@
 - **URL:** dbudg.netlify.app
 - **Repo:** github.com/globalgoldstein-ai/dbudg
 - **File:** `artifacts/dbudg/src/App.jsx`
-- **Last build:** Session 4 | Build 9 | 2026-11-30
+- **Last build:** Session 4 | Build 17 | 2026-12-09 (build label shown in footer of every screen via `BUILD_LABEL`)
 - **Stack:** React + Vite, single file, localStorage only, no backend
 - **Workflow:** Claude builds on a branch, opens a PR, Netlify Deploy Preview is checked on iPhone, "Ship it" merges to main (see App Building Protocol)
 
 ## Screens (nav order)
-1. **Dashboard** — hero photo, LA/DC scenario buttons, runway counter, stat tiles
-2. **Cash & Investments** — three sliders (Money Market return, Fidelity Portfolio return, Inflation), chart + year-by-year table showing both strategies, "Dashboard runway uses" selector
+1. **Dashboard** — hero photo with run-out date, LA/DC scenario buttons, stat tiles, then the projection chart (same chart as Cash & Investments)
+2. **Cash & Investments** — four sliders (Renasant Bank return, Money Market return, Fidelity Portfolio return, Inflation), chart + year-by-year table (Year | Age | Bank | Money Market | Fidelity), "Dashboard runway uses" selector (Bank, Money Market, Fidelity — Bank is first and default)
 3. **Budget** — income + expense editor
 4. **House Sale** — sale inputs, DMV purchase, gifts, net summary
 
@@ -20,13 +20,15 @@
 | House Proceeds — Rent Scenario | `houseNetRent` | default |
 | Denise's Portion of Josh Gift | `house.joshGift` | red, inline editable on tap |
 | Total Nest Egg After House Sale | `nestEgg` | gold |
-| Investment Strategy | MM ↔ Fidelity toggle, shows current slider rate | gold/dark, tappable |
+| Investment Strategy | cycles Bank → Money Market → Fidelity, shows current rate | gold/dark, tappable |
 | Monthly Draw | `monthlyDraw` | red |
 | To Last 10 Years | cut or headroom vs 10yr target | red if over, gold if under |
 | Lifetime Income | SS + Fidelity draws over runway | gold |
 | Lifetime Expenses | inflation-adjusted total over runway | red |
 
 ## Hero image
+- Text overlay is stark: kicker "Money runs out on", large gold date, "at age N" (red if under 5 years). Age = `STARTING_AGE` (78) + years from today
+- If the money never runs out within 100 years, shows "100+ years"
 - LA button (left) and DC button (right) overlaid on hero photo
 - Tap shows "✨ Coming Soon" for 2 seconds
 - File: `denise.jpg` in `artifacts/dbudg/public/`
@@ -37,13 +39,15 @@
 - `monthlyDraw` = `fidelityWithdrawal`
 - `houseNet` = `salePrice − mortgagePayoff − transactionCosts − repairs − moving − capGainsTax`
 - `nestEgg` = `fidelityBalance + houseNetRent − joshGift` (always rent scenario)
-- `activeReturn` = `fisherReturnPct` if `proj.strategy === "fisher"`, else `mmReturnPct` — drives dashboard runway and tiles
+- `STRATEGIES` order: bank (`bankReturnPct`), moneyMarket (`mmReturnPct`), fisher (`fisherReturnPct`); `activeReturn` comes from the selected strategy — drives dashboard runway, hero and tiles
+- `calcRunoutDate(nestEgg, monthlyDraw, returnPct, inflationPct)` returns an exact Date (month-by-month, interpolated) or null if not within 1,200 months. Hero, banner, chart notes and Lifetime tiles all derive from it (`shortUntil` "5y 5m", `untilText` "5 years, 5 months", `ageAt`)
+- Projection chart: pink shaded area below $0, red zero line, pink banner "⚠️ Money runs out in X years, Y months" with date and age beneath; per-strategy run-out dates listed above chart; note explains "now" is today's date and all assumptions feed the dates
 - Drawdown: balance earns return monthly, draw deducted monthly, draw grows with inflation
 - `To Last 10 Years`: binary search for `targetDraw` that exhausts nestEgg in exactly 120 months
 - `Lifetime Income` = `socialSecurity × totalMonths + inflationAdjustedDraws`
 - `Lifetime Expenses` = sum of inflation-adjusted `monthlyExpenses` over `totalMonths`
 - `projYears` = `Math.min(Math.ceil(runway.years + 3), 30)` — dynamic chart length
-- Chart/table: Money Market line uses `mmReturnPct`, Fidelity line uses `fisherReturnPct`, both use `inflationPct`
+- Chart/table: Bank line uses `bankReturnPct` (default 0 — house proceeds sit in Renasant earning nothing), Money Market uses `mmReturnPct`, Fidelity uses `fisherReturnPct`; all use `inflationPct`
 
 ## Seed defaults
 ```js
@@ -58,7 +62,7 @@ SEED_HOUSE: { salePrice:255000, mortgagePayoff:46812.67, transactionCosts:14311.
               joshGift:15000 }
 
 SEED_INCOME: { socialSecurity:1900 }
-SEED_PROJ: { strategy:"moneyMarket", mmReturnPct:2.5, fisherReturnPct:5, inflationPct:2.5 }
+SEED_PROJ: { strategy:"bank", mmReturnPct:2.5, fisherReturnPct:5, bankReturnPct:0, inflationPct:2.5 }
 ```
 
 ## DMV labels (never change keys)
@@ -77,11 +81,13 @@ SEED_PROJ: { strategy:"moneyMarket", mmReturnPct:2.5, fisherReturnPct:5, inflati
 ```js
 useState(() => ({ ...SEED_DMV, ...LS.get("dmv", {}) }))      // dmv
 useState(() => ({ ...SEED_HOUSE, ...LS.get("house", {}) }))  // house
-useState(() => ({ ...SEED_PROJ, ...LS.get("proj", {}) }))    // proj (strategy normalized to "fisher" or "moneyMarket")
+useState(() => ({ ...SEED_PROJ, ...LS.get("proj", {}) }))    // proj (strategy normalized to "bank", "moneyMarket" or "fisher"; fallback "bank")
 ```
 New defaults never overwrite saved values; "Reset All to Defaults" does.
 
 ## Invariants
+- Text contrast: body text uses `MUTED` (#3E2F18), gold text on cream uses `GOLD_TEXT` (#7A5C0E), on dark uses `MUTED_ON_DARK`; no italics in body text
+- Red/pink is for warnings (the banner, below-zero chart area); never put it on normal values
 - `fidelityWithdrawal` is always auto-calculated, never user-editable
 - `nestEgg` always uses rent scenario — buy scenario tile removed from dashboard (may return later)
 - localStorage key prefix is always `dbudg-`
@@ -91,6 +97,9 @@ New defaults never overwrite saved values; "Reset All to Defaults" does.
 - Nav tab label is "House Sale" not "House Deal"
 
 ## Pending ideas (not approved)
+- Dashboard tile color cleanup (reserve red for real warnings; Strategy tile as cream "Tap to change" control)
+- Blended line: Renasant for house proceeds + Fidelity for the rest
+- `CLAUDE.md` in the repo with stack rules
 - Withdrawal rate tile on dashboard
 - Bucket strategy (cash / bonds / equities) as a third strategy
 
@@ -120,3 +129,5 @@ New defaults never overwrite saved values; "Reset All to Defaults" does.
 | 4 | 7 | 2026-11-30 | Transportation budget line, new defaults, strategy tile label |
 | 4 | 8 | 2026-11-30 | Three sliders (MM, Fidelity, Inflation), Custom line/column removed |
 | 4 | 9 | 2026-11-30 | Cash & Investments tab moved left, Josh gift relabeled "Denise's Portion of Josh Gift" |
+| 4 | 10–14 | 2026-12-09 | Build label footer, Renasant Bank strategy (default, first), dashboard chart, run-out date hero, readable text, Josh gift default $15,000, pink below-zero shading, exact run-out dates |
+| 4 | 15–17 | 2026-12-09 | Higher-contrast text, banner "Money runs out in X years, Y months" with date and age, Lifetime tiles use the same date-based runway |
