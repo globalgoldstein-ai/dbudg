@@ -1,4 +1,4 @@
-// D-Budg | Session 4 | Build 19 | 2026-12-14 22:45 ET | Tile colors: red only for warnings, outflows cream with dark-red number, strategy tile is a tap-to-change control
+// D-Budg | Session 4 | Build 20 | 2026-12-14 22:55 ET | Outflow tiles (Josh gift, draw, expenses) use neutral dark text, no red
 
 import { useState, useEffect } from "react";
 import {
@@ -50,8 +50,8 @@ const untilText = d => {
   return parts.join(", ");
 };
 const ageAt = d => Math.floor(STARTING_AGE + (d - new Date()) / (365.25 * 24 * 3600 * 1000));
-const OUTFLOW = "#8E1F14"; // dark red number for plain outflows; bright red is reserved for warnings
-const BUILD_LABEL = "Session 4 · Build 19 · 2026-12-14";
+const OUTFLOW = "#1A1208"; // plain outflows use neutral dark text; red is reserved for warnings
+const BUILD_LABEL = "Session 4 · Build 20 · 2026-12-14";
 const PROJECTION_YEARS = 30;
 
 const LS = {
@@ -261,7 +261,7 @@ function JoshTile({ house, setHouse }) {
   const [editing, setEditing] = useState(false);
   const [raw, setRaw] = useState("");
   return (
-    <div style={{ ...S.stat, background: "#FFF9EF", border: "1px dashed #8E1F14", cursor: "pointer" }}
+    <div style={{ ...S.stat, background: "#FFF9EF", border: "1px dashed " + MUTED, cursor: "pointer" }}
       onClick={() => { if (!editing) { setRaw(String(house.joshGift || 0)); setEditing(true); } }}>
       <div style={{ ...S.statLbl, color: MUTED }}>Denise's Portion of Josh Gift</div>
       {editing ? (
